@@ -1,4 +1,6 @@
 import os
+import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -45,6 +47,13 @@ class MacroTrackerTests(unittest.TestCase):
             self.assertIn("error:", errors.getvalue())
             return errors.getvalue()
         return output.getvalue()
+
+    def test_reports_can_run_while_another_writer_is_active(self):
+        self.cli("goal")
+        with closing(sqlite3.connect(self.database)) as writer:
+            writer.execute("BEGIN IMMEDIATE")
+            for command in ("today", "week", "goal"):
+                self.assertTrue(self.cli(command))
 
     def add(self, name, protein, fat, carbs, day=None, calories=None):
         args = ["add", name, "--protein", str(protein), "--fat", str(fat), "--carbs", str(carbs)]

@@ -67,6 +67,9 @@ def initialize(database):
             calories_mkcal INTEGER NOT NULL
         );
     """)
+    # Avoid acquiring a SQLite write lock for read-only reports.
+    if database.execute("SELECT 1 FROM goals WHERE id = 1").fetchone():
+        return
     database.execute(
         "INSERT OR IGNORE INTO goals VALUES (1, ?, ?, ?, ?)",
         tuple(value * SCALE for value in DEFAULT_GOALS),

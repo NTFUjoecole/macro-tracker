@@ -16,3 +16,6 @@ dist/
 *.sqlite3-*
 *.html
 !/docs/week-example.html
+!/photo.html
+.env
+.env.*

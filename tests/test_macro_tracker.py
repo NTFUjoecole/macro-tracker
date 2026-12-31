@@ -253,8 +253,17 @@ class MacroTrackerTests(unittest.TestCase):
         self.assertIn("non-empty", self.cli("--db", "", "today", status=2))
         self.assertFalse(self.database.exists())
 
+    def test_photo_uses_selected_database_and_port_without_initializing(self):
+        with patch("photo_server.run") as run:
+            self.cli("photo", "--db", "~/custom.db", "--port", "0")
+            run.assert_called_once_with(str(self.home / "custom.db"), 0)
+            self.assertFalse((self.home / "custom.db").exists())
+            self.assertIn("--port", self.cli("photo", "--port", "65536", status=2))
+            self.assertIn("database file", self.cli("photo", "--db", ":memory:", status=2))
+            self.assertEqual(run.call_count, 1)
+
     def test_help_does_not_create_database(self):
-        for args in ([], ["add"], ["repeat"], ["today"], ["week"], ["goal"], ["delete"]):
+        for args in ([], ["photo"], ["add"], ["repeat"], ["today"], ["week"], ["goal"], ["delete"]):
             with self.subTest(args=args):
                 self.assertIn("--db", self.cli(*args, "--help"))
         self.assertFalse(self.database.exists())

@@ -1,12 +1,64 @@
 # 饮食宏量追踪 · Macro Tracker
 
-常吃的一餐只录一次，下次用 `repeat 1` 就能再记一份。用 `today` 查看今天还剩多少蛋白质和热量额度，用 `week --html` 生成可离线打开的中文周报。数据保存在本机，无需登录。
+**拍照或上传一张餐食照片，连接自己的视觉 Agent，核对热量和营养素后再保存。** 也可以完全离线，用命令行记餐、复用常吃的一餐，生成七天周报。
 
-[下载单文件](https://raw.githubusercontent.com/NTFUjoecole/macro-tracker/main/macro_tracker.py) · [示例周报 HTML](https://raw.githubusercontent.com/NTFUjoecole/macro-tracker/main/docs/week-example.html) · [快速开始](#快速开始) · [English](#english)
+[下载完整项目 ZIP](https://github.com/NTFUjoecole/macro-tracker/archive/refs/heads/main.zip) · [设置 Agent](#连接自己的-agent) · [命令行快速开始](#快速开始) · [示例周报](docs/week-example.html) · [English](#english)
+
+![拍照记餐页面，左侧选图与份量说明，右侧核对本餐热量、三项营养素和日期](docs/photo-review.png)
+
+截图使用示意图和本机模拟接口，数值仅用于演示操作。
+
+## 拍照记餐
+
+下载并解压上方 **完整项目 ZIP**，在包含 `macro_tracker.py` 的目录打开终端。只需 Python 3.9+ 和现代浏览器，无需安装第三方依赖。
+
+```sh
+python3 macro_tracker.py photo
+```
+
+Windows 可用 `py -3 macro_tracker.py photo`。保持终端运行，在**运行程序的设备**上打开终端显示的地址（默认 <http://127.0.0.1:8765/>）。不要双击 `photo.html`。如果端口被占用，加上 `--port 0` 让系统自动选择。按 Ctrl+C 退出。
+
+1. 点右上角 **Agent 设置**，填写接口地址、视觉模型 ID 和 API 密钥。可先点「测试连接」发一条短文字，再点「应用设置」。测试通过仅说明文字请求可用。
+2. 点「拍照」并允许摄像头权限，或用「选择照片」、拖放、粘贴。每次一张 JPG、PNG 或 WebP，最大 20 MB。HEIC 需先转成 JPG。没有可用摄像头时，可先用手机拍好再把照片传到电脑选取。
+3. 补充克重、做法、用油和实际吃掉的比例。检查「分析热量」下方显示的服务地址，点击按钮才会发送照片和说明。修改说明后请重新分析。
+4. 检查估算依据，按实际情况修改餐名、日期、千卡、蛋白质、脂肪和碳水克数。点「确认记入本机」才会写入 SQLite。也可以点「手动填写」，无须连接模型。
+
+照片难以反映食物密度、隐藏油脂和调味料。需要更精确的数据时，请以实称重量和营养标签为准。已保存的餐食能用原有 `today`、`repeat`、`delete` 和 `week` 命令管理。首次试用可用 `python3 macro_tracker.py --db demo.db photo` 隔离数据，之后用 `python3 macro_tracker.py --db demo.db today` 查看。
+
+## 连接自己的 Agent
+
+支持接收图片的 **OpenAI 兼容 API**。需要真实的视觉模型 ID，普通对话网页链接或仅接收文本的机器人不能直接分析照片。
+
+| 服务 | 接口地址示例 | 模型与认证 |
+| --- | --- | --- |
+| Chat Completions | `https://api.openai.com/v1` | 默认示例模型为 `gpt-4.1-mini`，使用自己账号可用的视觉模型和 API 密钥 |
+| Responses | `https://api.openai.com/v1/responses` | 填完整的 `/responses` 地址，使用对应视觉模型 |
+| 自建网关 | `https://agent.example.com/v1/chat/completions` | 替换为自己的服务地址，支持 Bearer 密钥 |
+| 本机模型 | `http://127.0.0.1:11434/v1` | 使用本机服务已加载的视觉模型 ID，服务允许时密钥可留空 |
+
+基础地址会自动补齐 `/chat/completions`。仅本机回环地址可以用 HTTP，远程服务须用 HTTPS。请使用最终地址，不支持重定向、URL 内的密钥或查询参数。连接测试和分析可能产生服务商费用。
+
+页面手填的配置只用于本次页面会话。若希望重复使用，可在启动前设置 `MACRO_AGENT_ENDPOINT`、`MACRO_AGENT_MODEL`、`MACRO_AGENT_KEY`。例如在 Bash 中运行：
+
+```bash
+export MACRO_AGENT_ENDPOINT='https://api.openai.com/v1'
+export MACRO_AGENT_MODEL='gpt-4.1-mini'
+read -rs -p 'API key: ' MACRO_AGENT_KEY && echo
+export MACRO_AGENT_KEY
+python3 macro_tracker.py photo
+unset MACRO_AGENT_KEY
+```
+
+- 环境密钥由本机 Python 服务读取，仅限配置中的接口地址。页面手填的密钥在更改地址时会清空。请勿提交密钥、数据库、报告或个人餐食照片。
+- 页面只监听 `127.0.0.1`。其他设备无法通过局域网直连。请在可信的个人设备上使用，不要把本机服务暴露到公网。
+- 浏览器将照片重新编码为最长边不超过 1600 像素的 JPEG，再发送给所选服务。程序不会将照片、密钥、备注或模型原始回答写入餐食数据库。远程服务仍可能处理或保留所发送的数据，请先检查其隐私政策。
+- 自建 Agent 应在标准接口的文本回复中给出 JSON。示例：`{"name":"豆腐面","calories":380,"protein":25,"fat":10,"carbs":45,"assumptions":"按一碗估算，用油量不确定。"}`。营养字段使用非负数值，最多三位小数。无餐食时返回 `{"food":false}`。识别失败不会自动记餐。
+
+## 查看周报
 
 ![用虚构数据生成的饮食周报，周三未记录，另外六天有记录](docs/weekly-report.png)
 
-上图使用虚构数据。右键另存「示例周报 HTML」后，用浏览器打开即可查看，不需要 Python。
+上图使用虚构数据。右键另存[示例周报 HTML](https://raw.githubusercontent.com/NTFUjoecole/macro-tracker/main/docs/week-example.html)后，用浏览器打开即可查看，不需要 Python。
 
 ## 漏记几天，周报怎么看？
 
@@ -24,7 +76,7 @@ Logged 2/7 days. Average includes all 7 days.
 
 ## 快速开始
 
-把 [macro_tracker.py](https://raw.githubusercontent.com/NTFUjoecole/macro-tracker/main/macro_tracker.py) 保存到本地，用 Python 3.9 或更高版本在文件所在目录运行。只用标准库。以下示例使用新建的 `demo.db`，第一餐的 ID 为 1。
+只用命令行记餐与周报时，仍可把 [macro_tracker.py](https://raw.githubusercontent.com/NTFUjoecole/macro-tracker/main/macro_tracker.py) 保存到本地，用 Python 3.9 或更高版本在文件所在目录运行。只用标准库。以下示例使用新建的 `demo.db`，第一餐的 ID 为 1。
 
 ```sh
 python3 macro_tracker.py --db demo.db add "豆腐面" --protein 25 --fat 10 --carbs 45 --calories 380 --date 2025-03-08
@@ -56,6 +108,10 @@ python3 -X utf8 macro_tracker.py --db demo.db week --date 2025-03-09 --html > we
 
 ## English
 
+**Photo logging** requires the [full project](https://github.com/NTFUjoecole/macro-tracker/archive/refs/heads/main.zip). Run `python3 macro_tracker.py photo`, keep the terminal open and visit the printed loopback URL on the same device. The Chinese UI lets you capture, select, drop or paste one JPEG, PNG or WebP (up to 20 MB). Configure your own image-capable OpenAI-compatible Chat Completions or Responses API in **Agent 设置**. The connection test sends only text. Choose **分析热量** to send a resized JPEG and portion notes to that provider, which may retain data or charge fees. Edit the estimates, then choose **确认记入本机** to write meal totals to SQLite. No photo, prompt or key is stored in the database. Photo estimates can be inaccurate.
+
+Settings last for the page session. Optionally set `MACRO_AGENT_ENDPOINT`, `MACRO_AGENT_MODEL` and `MACRO_AGENT_KEY` before launch. The API base URL defaults to `https://api.openai.com/v1`. A full endpoint ending in `/responses` selects the Responses API. HTTP is restricted to loopback addresses. Keep the local server private.
+
 Track meals in one Python file with a local SQLite database. Log a favorite meal once, repeat it by ID, then compare your seven-day average with your average on days you actually logged meals. The offline HTML report uses Chinese labels. The terminal output is in English.
 
 [Save macro_tracker.py](https://raw.githubusercontent.com/NTFUjoecole/macro-tracker/main/macro_tracker.py) and run it with Python 3.9+ in the same directory. No packages or account required. Use a new `example.db` so the first meal gets ID 1.
@@ -76,7 +132,7 @@ python3 -X utf8 macro_tracker.py --db example.db week --html > week.html
 
 ## 测试 · Tests
 
-在仓库根目录运行。测试使用临时数据库。Run from the repository root. Tests use temporary databases.
+在仓库根目录运行。测试使用临时数据库、模拟模型和回环 HTTP 服务，不需要密钥或相机。Run from the repository root. Tests use temporary databases and mock model responses.
 
 ```sh
 python3 -m unittest discover -v

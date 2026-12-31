@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>拍照记餐 · Macro Tracker</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#163e39;--pine:#12473e;--teal:#08705b;--line:#dce5df;--sub:#526e65;--mint:#eef6ef;--honey:#ffd283}
+body{margin:0;background:#f5f6f0;color:var(--ink);font:15px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+[hidden]{display:none!important}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);border-radius:11px;min-height:44px;padding:9px 16px;background:white;font-weight:600;touch-action:manipulation}
+button:hover:not(:disabled){background:#edf6ef}
+button:disabled{opacity:.52;cursor:default}
+.primary{background:var(--teal);color:white;border-color:transparent}
+.primary:hover:not(:disabled){background:var(--pine)}
+.link{color:var(--teal);border:0;padding:3px 6px;min-height:34px;font-size:14px;background:transparent}
+svg{display:block;flex-shrink:0}
+.icon{height:20px;width:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+input,textarea{width:100%;min-width:0;border:1px solid #cfddd5;border-radius:10px;background:#fff;padding:10px 12px;min-height:44px;display:block;line-height:1.4;font-weight:500}
+input::placeholder,textarea::placeholder{font-weight:400;color:#758780}
+input[type=date]{appearance:none}
+textarea{resize:vertical;min-height:68px}
+:focus-visible{outline:3px solid #d79326;outline-offset:2px}
+input:disabled{background:#f0f3f1}
+label,legend{display:block;font-weight:600;font-size:14px}
+label input,label textarea{margin-top:6px}
+fieldset{padding:0;margin:0;min-width:0;border:0}
+h1,h2,h3,p{margin:0}
+small,.sub{font-size:13px;color:var(--sub);line-height:1.65;font-weight:400}
+h1{font-size:clamp(26px,3vw,36px);letter-spacing:.03em;line-height:1.3}
+h2{font-size:19px}
+header,main,footer{width:min(1090px,93%);margin:auto}
+header,.row,.actions,.brand,.bar,.logo{display:flex;align-items:center;gap:12px}
+header,.row,.bar{justify-content:space-between}
+header{padding:24px 0 18px;border-bottom:1px solid #dbe4da}
+.brand{font-size:19px;font-weight:750;letter-spacing:-.5px}
+.logo{width:35px;height:35px;align-items:end;justify-content:center;gap:3px;padding:8px;border-radius:10px;background:var(--pine)}
+.logo i{background:var(--honey);width:4px;height:50%;border-radius:4px}
+.logo i:nth-child(2){height:100%}.logo i:last-child{height:75%}
+#settings{font-size:14px;min-height:40px}
+.bar{padding:24px 0 20px;align-items:end}
+.bar p{margin-top:6px}
+#modelLabel{max-width:42%;overflow-wrap:anywhere;text-align:right}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.card{min-width:0;background:white;border:1px solid var(--line);border-radius:20px;box-shadow:0 4px 8px #143f3804;padding:23px}
+.stack{display:grid;gap:16px}
+.section{display:flex;align-items:center;gap:9px}
+.num{display:inline-grid;place-items:center;background:var(--mint);font-size:13px;font-weight:700;width:26px;height:26px;border-radius:50%;color:var(--teal)}
+#drop{border:1.5px dashed #92bca9;border-radius:16px;background:linear-gradient(130deg,#f0f7ed,#e7f3ed);min-height:226px;text-align:center;display:grid;align-content:center;justify-items:center;position:relative;overflow:hidden;padding:13px}
+#drop.over{border:2px solid var(--teal);background:#d9f2de}
+#drop.filled{border:0;padding:0;background:#13352f;display:block}
+#preview{display:block;width:100%;height:248px;object-fit:contain}
+#remove{position:absolute;right:10px;top:10px;min-height:32px;padding:5px 10px;font-size:13px}
+#drop h3{font-size:16px;margin:6px 0 3px}
+#art{width:176px;height:auto;display:block;margin:auto}
+.actions>*{flex:1;min-width:0}
+.wide{width:100%}
+#target{font-weight:600;overflow-wrap:anywhere}
+.hint{line-height:1.65;font-size:13px;color:var(--sub)}
+#sendNote{margin-top:8px;text-align:center}
+.line{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(160px,1fr);gap:13px}
+.energy{background:var(--pine);color:#effef3;padding:17px 21px;border-radius:15px;min-width:0;position:relative;overflow:hidden;isolation:isolate}
+.energy::after{content:"";z-index:-1;position:absolute;right:-52px;top:-86px;width:265px;height:265px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 12px,#cefce312 12px 13px);pointer-events:none}
+.energy label{color:#e1f3e9;font-size:14px;font-weight:500}
+.energy div{display:flex;align-items:baseline;gap:10px}
+.energy input{background:transparent;border:0;border-bottom:1px solid #97c1af77;border-radius:0;font:700 39px/1.2 system-ui,sans-serif;color:var(--honey);width:8ch;max-width:78%;padding:2px 0 5px;appearance:textfield}
+.energy input:disabled{opacity:1}
+.energy input::placeholder{color:#dfebdf}
+.energy span{color:var(--honey);font-weight:600}
+.macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.macros label::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#1b9278;margin-right:6px}
+.macros label:nth-child(2)::before{background:#e19839}
+.macros label:last-child::before{background:#7786ce}
+#detail{border-radius:12px;background:#f4f7f2;padding:13px 15px;font-size:14px;overflow-wrap:anywhere}
+#assumptions{margin-top:4px;white-space:pre-wrap}
+.message{border-radius:10px;color:#94361a;background:#fff0e7;padding:10px 13px;font-size:14px;overflow-wrap:anywhere}
+.message.good{background:#e4f4e9;color:#165a41}
+#saved{padding:18px 0 5px;overflow-wrap:anywhere}
+#saved h2{font-size:23px}
+footer{text-align:center;padding:22px 0 26px;color:var(--sub);font-size:13px}
+dialog{padding:22px;border-radius:20px;border:1px solid var(--line);color:var(--ink);width:min(490px,94vw);max-height:92vh;overflow-y:auto}
+dialog::backdrop{background:#092e2799}
+dialog .stack{gap:14px}
+dialog small{display:block;margin-top:5px}
+.checkbox{display:flex;gap:10px;align-items:center}
+.checkbox input{width:18px;min-height:auto;height:18px;margin:0;accent-color:var(--teal)}
+#live{width:100%;border-radius:12px;max-height:56vh;background:#06221e;object-fit:contain}
+@media(max-width:870px){
+ .columns{grid-template-columns:1fr;gap:16px}header,main,footer{width:min(580px,93%)}
+ .bar{display:block;padding:18px 0 14px}#modelLabel{max-width:none;text-align:left;margin-top:5px}
+}
+@media(max-width:500px){
+ body{font-size:14px}header{padding:15px 0}.brand{font-size:16px;gap:8px}
+ #settings{font-size:13px;padding:7px 10px}.card,dialog{padding:16px;border-radius:16px}
+ .stack{gap:14px}h2{font-size:17px}.actions{gap:8px}.actions button{padding:9px 6px}
+ .line{grid-template-columns:1fr}.macros{gap:7px}.macros input{padding:9px 6px}
+ .macros label{font-size:13px}.macros label::before{margin-right:3px}
+ #drop{min-height:190px}#preview{height:218px}#art{width:150px}input,textarea{font-size:16px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+ <symbol id="cameraIcon" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></symbol>
+ <symbol id="pictureIcon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.8"/><path d="m4 18 4-4 3 3 5-6 5 5"/></symbol>
+ <symbol id="sliders" viewBox="0 0 24 24"><path d="M2 7h6m5 0h9M2 17h10m5 0h5"/><circle cx="10" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
+</svg>
+<header>
+ <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>Macro Tracker</div>
+ <button id="settings" disabled><svg class="icon"><use href="#sliders"/></svg>Agent 设置</button>
+</header>
+<main>
+ <div class="bar">
+  <div><h1>拍照记餐</h1><p class="sub">选一张餐食照片，核对估算值后再记入当天。</p></div>
+  <div id="modelLabel" class="sub">正在读取本机配置…</div>
+ </div>
+ <noscript>请启用 JavaScript 后使用拍照记餐。</noscript>
+ <div class="columns">
+  <section class="card stack">
+   <div class="row"><h2 class="section"><span class="num">1</span>餐食照片</h2><span class="sub">一次一张</span></div>
+   <div id="drop">
+    <div id="empty">
+     <svg id="art" viewBox="0 0 196 130" aria-hidden="true">
+      <ellipse cx="96" cy="112" rx="56" ry="7" fill="#cfe5d5"/>
+      <path d="M109 66 178 9M116 70l68-46" stroke="#855738" stroke-width="5" stroke-linecap="round"/>
+      <path d="M47 73q-8-24 5-32t19 1q12-24 27-7 26-6 28 25l-14 18Z" fill="#fff" stroke="#c4daca" stroke-width="2"/>
+      <path d="M30 63C7 30 45 12 50 44 59 16 79 33 70 60Z" fill="#59a574"/>
+      <path d="M36 38q10 5 14 22m1 0 10-19" fill="none" stroke="#1f7156" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="105" cy="52" r="22" fill="#fffdf2" stroke="#dfe9d8" stroke-width="2"/>
+      <circle cx="105" cy="52" r="13" fill="#ffbf42"/>
+      <circle cx="138" cy="50" r="18" fill="#f17745"/>
+      <path d="m139 31 3 7 9-1-7 6 3 6-9-5-9 2 5-6-6-5 9 2Z" fill="#347c51"/>
+      <path d="M61 56q10-21 21-11t16 16M122 64q9-15 27-6" fill="#87b749"/>
+      <path d="M26 60q6 37 47 45l4 7h41l4-7q36-8 44-45Z" fill="#146750"/>
+      <path d="M26 62h140" stroke="#103f34" stroke-linecap="round" stroke-width="6"/>
+      <path d="M41 74q50 16 110 0" fill="none" stroke="#85caa2" stroke-width="3"/>
+      <path d="M57 87q7 5 16 7" fill="none" stroke="#73b78f" stroke-width="4" stroke-linecap="round"/>
+      <path d="M18 40V22h18m117 79h20V83M37 102H18V84" fill="none" stroke="#9cbdad" stroke-width="3" stroke-linecap="round"/>
+     </svg>
+     <h3>拖入或粘贴餐食照片</h3>
+     <small>JPG、PNG、WebP · 最大 20 MB</small>
+    </div>
+    <img id="preview" alt="待分析的餐食照片" hidden>
+    <button id="remove" hidden>移除照片</button>
+   </div>
+   <div class="actions">
+    <button id="camera"><svg class="icon"><use href="#cameraIcon"/></svg>拍照</button>
+    <button id="pick"><svg class="icon"><use href="#pictureIcon"/></svg>选择照片</button>
+   </div>
+   <input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+   <input id="capture" type="file" accept="image/*" capture="environment" hidden>
+   <label>份量和做法 <small>（可选）</small><textarea rows="2" maxlength="500" id="note" placeholder="例如：米饭约 150 克，鸡肉用油煎过，只吃了半份。"></textarea></label>
+   <div id="photoError" role="alert" class="message" hidden></div>
+   <div>
+    <button class="primary wide" id="analyze" disabled>分析热量</button>
+    <p class="hint" id="sendNote">点击分析后，压缩照片和说明会发送至 <span id="target">所选 Agent</span>。</p>
+   </div>
+  </section>
+  <section class="card stack" id="review">
+   <div class="row"><h2 class="section"><span class="num">2</span>核对并记录</h2><button id="manual" class="link">手动填写</button></div>
+   <form class="stack" id="meal">
+    <fieldset class="stack" id="values" disabled>
+     <div class="energy">
+      <label for="calories">本餐热量</label>
+      <div><input id="calories" type="number" inputmode="decimal" step="0.001" min="0" max="1000000000" placeholder="—" required aria-label="热量（千卡）"><span>kcal</span></div>
+     </div>
+     <div class="macros">
+      <label>蛋白质 <small>g</small><input id="protein" type="number" inputmode="decimal" step="0.001" min="0" max="1000000000" placeholder="—" required></label>
+      <label>脂肪 <small>g</small><input id="fat" type="number" inputmode="decimal" step="0.001" min="0" max="1000000000" placeholder="—" required></label>
+      <label>碳水 <small>g</small><input id="carbs" type="number" inputmode="decimal" step="0.001" min="0" max="1000000000" placeholder="—" required></label>
+     </div>
+     <div class="line">
+      <label>餐名<input id="name" placeholder="例如：鸡肉饭" maxlength="80" required></label>
+      <label>记录日期<input id="date" type="date" required></label>
+     </div>
+    </fieldset>
+    <div id="detail" aria-live="polite">
+     <b id="detailTitle">拍摄提示</b>
+     <p id="assumptions" class="hint">尽量拍全餐盘，补充实际吃掉的份量和用油量，有助于估算。照片无法精确判断重量，请核对后保存。</p>
+    </div>
+    <div>
+     <p id="mealError" role="alert" class="message" hidden></p>
+     <button class="primary wide" id="save" disabled>确认记入本机</button>
+    </div>
+   </form>
+   <div id="saved" class="stack" hidden role="status">
+    <h2>已记入本机</h2><p id="receipt"></p>
+    <button id="newMeal" class="primary">记录下一餐</button>
+   </div>
+  </section>
+ </div>
+</main>
+<footer>数据库只保存餐名、日期和营养数值。图片由你选择的服务处理，请先检查照片中的个人信息。</footer>
+<dialog id="agentDialog" aria-labelledby="agentTitle">
+ <form class="stack" id="agentForm" autocomplete="off">
+  <div class="row"><h2 id="agentTitle">连接自己的 Agent</h2><button class="link" type="button" id="closeSettings">取消</button></div>
+  <p class="hint">选择支持图片输入的 OpenAI 兼容服务。只向可信的地址发送照片和密钥。</p>
+  <label>接口地址<input id="endpoint" type="url" maxlength="2048" required spellcheck="false" placeholder="https://api.openai.com/v1">
+   <small>填写 API 基础地址或完整的 /chat/completions、/responses 地址。本机服务可用 HTTP。</small>
+  </label>
+  <label>视觉模型 ID<input id="model" maxlength="200" required spellcheck="false" placeholder="gpt-4.1-mini"></label>
+  <label class="checkbox" id="envLabel" hidden><input id="useEnv" type="checkbox">使用本机环境变量中的密钥</label>
+  <label>API 密钥<input type="password" id="apiKey" autocomplete="new-password" maxlength="4096" placeholder="免密钥的服务可留空">
+   <small>应用仅在当前页面内存中使用手填密钥。刷新会清除；长期使用可设环境变量。</small>
+  </label>
+  <div class="hint">测试会发送一条简短文字，不上传照片。服务商可能计费，文字测试不验证识图能力。</div>
+  <div class="message" id="checkResult" role="status" hidden></div>
+  <div class="actions"><button type="button" id="check">测试连接</button><button type="submit" class="primary" id="apply">应用设置</button></div>
+ </form>
+</dialog>
+<dialog id="cameraDialog" aria-label="拍照">
+ <div class="stack">
+  <div class="row"><h2>拍摄餐食</h2><button class="link" id="cancelShot">取消</button></div>
+  <video id="live" playsinline autoplay muted></video>
+  <button class="primary" id="shutter" disabled>拍下这张</button>
+ </div>
+</dialog>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fields = ["name", "calories", "protein", "fat", "carbs"];
+const tips = $("assumptions").textContent;
+let config, agent, busy = false, checking = false;
+let image = "", stream = null, mode = "empty", analyzedNote = "";
+
+function message(id, text = "", good = false) {
+  const el = $(id);
+  el.textContent = text;
+  el.hidden = !text;
+  el.classList.toggle("good", good);
+}
+
+async function api(path, body) {
+  const options = body ? {
+    method:"POST", headers:{"Content-Type":"application/json", "X-Macro-Tracker":"1"},
+    body:JSON.stringify(body)
+  } : {};
+  let response, data;
+  try {
+    response = await fetch("/api/" + path, options);
+    data = await response.json();
+  } catch {
+    throw new Error("无法连接本机服务，请保持终端运行并打开启动时显示的地址。");
+  }
+  if (!response.ok) throw new Error(data.error || "请求失败，请稍后重试。");
+  return data;
+}
+
+function controls() {
+  const saved = mode === "saved";
+  const editing = mode === "manual" || mode === "estimate";
+  $("settings").disabled = !config || busy;
+  for (const id of ["pick","camera","remove","note"]) $(id).disabled = busy || saved;
+  $("analyze").disabled = !agent || !image || busy || saved;
+  $("manual").hidden = saved || editing;
+  $("manual").disabled = !config || busy;
+  $("values").disabled = !editing || busy;
+  $("save").disabled = !editing || busy;
+  $("meal").hidden = saved;
+  $("saved").hidden = !saved;
+}
+
+function showAgent() {
+  $("modelLabel").textContent = "视觉模型  ·  " + agent.model;
+  $("target").textContent = new URL(agent.endpoint).host;
+  controls();
+}
+function syncKey() {
+  const allowed = config.hasKey && $("endpoint").value.trim() === config.endpoint;
+  $("envLabel").hidden = !allowed;
+  if (!allowed) $("useEnv").checked = false;
+  $("apiKey").disabled = $("useEnv").checked;
+  if ($("useEnv").checked) $("apiKey").value = "";
+  $("apiKey").placeholder = $("useEnv").checked ? "由本机服务提供" : "免密钥的服务可留空";
+}
+$("settings").onclick = () => {
+  $("endpoint").value = agent.endpoint;
+  $("model").value = agent.model;
+  $("apiKey").value = agent.apiKey;
+  $("useEnv").checked = agent.useEnvKey;
+  syncKey();
+  message("checkResult");
+  $("agentDialog").showModal();
+};
+$("agentForm").oninput = event => {
+  message("checkResult");
+  // A pasted key must never follow the user to a different server.
+  if (event.target.id === "endpoint") $("apiKey").value = "";
+  syncKey();
+};
+function readAgent() {
+  if (!$("agentForm").reportValidity()) return null;
+  const endpoint = $("endpoint").value.trim();
+  const model = $("model").value.trim();
+  let url;
+  try { url = new URL(endpoint); } catch { /* handled below */ }
+  if (!url || url.username || url.password || url.search || url.hash ||
+      !["http:", "https:"].includes(url.protocol) || !model) {
+    message("checkResult","请填写有效的接口地址和模型 ID。地址中不能带密钥或查询参数。");
+    return null;
+  }
+  if (url.protocol === "http:" && !["localhost","[::1]"].includes(url.hostname) &&
+      !/^127\.\d+\.\d+\.\d+$/.test(url.hostname)) {
+    message("checkResult","远程服务请使用 HTTPS。本机服务可使用 http://127.0.0.1。");
+    return null;
+  }
+  return {endpoint, model, apiKey:$("apiKey").value.trim(), useEnvKey:$("useEnv").checked};
+}
+$("check").onclick = async () => {
+  const draft = readAgent();
+  if (!draft || checking) return;
+  checking = true;
+  const controls = Array.from($("agentForm").elements);
+  controls.forEach(el => el.disabled = true);
+  message("checkResult","正在测试连接…",true);
+  try {
+    await api("check", draft);
+    message("checkResult","文字连接成功。应用设置后可试用照片分析。",true);
+  } catch (e) {
+    message("checkResult",e.message);
+  } finally {
+    checking = false;
+    controls.forEach(el => el.disabled = false);
+    syncKey();
+  }
+};
+$("closeSettings").onclick = () => $("agentDialog").close();
+$("agentDialog").oncancel = event => { if (checking) event.preventDefault(); };
+$("agentDialog").onclose = () => $("apiKey").value = "";
+$("agentForm").onsubmit = event => {
+  event.preventDefault();
+  const draft = readAgent();
+  if (!draft || checking) return;
+  agent = draft;
+  $("agentDialog").close();
+  message("photoError");
+  showAgent();
+};
+
+function clearValues() {
+  for (const id of fields) $(id).value = "";
+  $("detailTitle").textContent = "拍摄提示";
+  $("assumptions").textContent = tips;
+  message("mealError");
+  mode = "empty";
+}
+function setPhoto(data) {
+  image = data;
+  if (image) $("preview").src = image;
+  else $("preview").removeAttribute("src");
+  $("drop").classList.toggle("filled", !!image);
+  $("empty").hidden = !!image;
+  $("preview").hidden = $("remove").hidden = !image;
+  $("analyze").textContent = "分析热量";
+  message("photoError");
+  clearValues();
+  controls();
+}
+
+// Re-encode locally so filenames and original EXIF metadata never leave the browser.
+function compress(source, width, height) {
+  if (!width || !height) throw new Error("照片无法读取，请换一张清晰的照片。");
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(1,1600/Math.max(width,height));
+  canvas.width = Math.max(1,Math.round(width*scale));
+  canvas.height = Math.max(1,Math.round(height*scale));
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(source,0,0,canvas.width,canvas.height);
+  const jpeg = canvas.toDataURL("image/jpeg",0.85);
+  if (!jpeg.startsWith("data:image/jpeg;base64,") || jpeg.length > 4194304 + 23)
+    throw new Error("无法压缩照片，请选择尺寸更小的图片。");
+  return jpeg;
+}
+async function selectPhoto(file) {
+  if (!file || busy || mode === "saved" || document.querySelector("dialog[open]")) return;
+  if (!["image/jpeg","image/png","image/webp"].includes(file.type))
+    return message("photoError","请选择 JPG、PNG 或 WebP 照片。HEIC 照片请先转为 JPG。");
+  if (file.size > 20*1024*1024)
+    return message("photoError","原图超过 20 MB，请先缩小图片。");
+  busy = true;
+  controls();
+  const src = URL.createObjectURL(file);
+  try {
+    const photo = new Image();
+    photo.src = src;
+    await photo.decode();
+    setPhoto(compress(photo, photo.naturalWidth, photo.naturalHeight));
+  } catch {
+    message("photoError","图片无法读取或压缩，请换一张较小的 JPG、PNG 或 WebP 照片。");
+  } finally {
+    URL.revokeObjectURL(src);
+    busy = false;
+    controls();
+  }
+}
+$("pick").onclick = () => $("file").click();
+for (const id of ["file","capture"]) $(id).onchange = event => {
+  selectPhoto(event.target.files[0]);
+  event.target.value = "";
+};
+$("remove").onclick = () => { setPhoto(""); $("note").value = ""; };
+document.addEventListener("paste", e => {
+  const file = e.clipboardData?.files[0];
+  if (file) { e.preventDefault(); selectPhoto(file); }
+});
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => e.preventDefault());
+$("drop").ondragover = () => $("drop").classList.add("over");
+$("drop").ondragleave = () => $("drop").classList.remove("over");
+$("drop").ondrop = e => {
+  $("drop").classList.remove("over");
+  selectPhoto(e.dataTransfer.files[0]);
+};
+
+function stopCamera() {
+  if (stream) stream.getTracks().forEach(track => track.stop());
+  stream = null;
+  $("live").srcObject = null;
+  $("shutter").disabled = true;
+}
+let cameraRequest = 0;
+$("camera").onclick = async () => {
+  const request = ++cameraRequest;
+  if (!navigator.mediaDevices?.getUserMedia) return $("capture").click();
+  message("photoError");
+  $("cameraDialog").showModal();
+  try {
+    const camera = await navigator.mediaDevices.getUserMedia({
+      audio:false, video:{facingMode:{ideal:"environment"},width:{ideal:1600}}
+    });
+    if (request !== cameraRequest || !$("cameraDialog").open) {
+      camera.getTracks().forEach(track => track.stop());
+      return;
+    }
+    stream = camera;
+    $("live").srcObject = stream;
+    await $("live").play();
+    $("shutter").disabled = !stream;
+  } catch {
+    if (request !== cameraRequest || !$("cameraDialog").open) return;
+    $("cameraDialog").close();
+    stopCamera();
+    message("photoError","无法启动摄像头。请允许相机权限或使用「选择照片」。");
+  }
+};
+$("shutter").onclick = () => {
+  const video = $("live");
+  try { setPhoto(compress(video,video.videoWidth,video.videoHeight)); }
+  catch { message("photoError","拍摄失败，请重试或选择已有照片。"); }
+  $("cameraDialog").close();
+};
+$("cancelShot").onclick = () => $("cameraDialog").close();
+$("cameraDialog").onclose = stopCamera;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && $("cameraDialog").open) $("cameraDialog").close();
+});
+window.addEventListener("pagehide",stopCamera);
+
+function focusReview() {
+  if (matchMedia("(max-width:870px)").matches) $("review").scrollIntoView({block:"start"});
+}
+$("manual").onclick = () => {
+  mode = "manual";
+  $("detailTitle").textContent = "手动记餐";
+  $("assumptions").textContent = "填写热量和三项营养素的总量。直接保存不会发送照片。";
+  controls();
+  focusReview();
+  $("calories").focus();
+};
+$("note").oninput = () => {
+  if (mode === "estimate") {
+    message("photoError", $("note").value === analyzedNote ? "" :
+      "说明已修改。请重新分析或手动调整，当前数据仍是上次的结果。");
+  }
+};
+$("analyze").onclick = async () => {
+  if (busy || !image || !agent || mode === "saved") return;
+  if (new URL(agent.endpoint).hostname === "api.openai.com" && !agent.useEnvKey && !agent.apiKey) {
+    $("settings").click();
+    message("checkResult","请填写 API 密钥，或改为你自己的视觉服务。");
+    return;
+  }
+  busy = true;
+  controls();
+  message("photoError");
+  $("analyze").textContent = "正在分析照片…";
+  try {
+    const result = await api("analyze",{...agent,image,note:$("note").value});
+    analyzedNote = $("note").value;
+    mode = "estimate";
+    for (const id of fields) $(id).value = result[id];
+    $("detailTitle").textContent = "估算依据 · 请按实际份量调整";
+    $("assumptions").textContent = result.assumptions;
+    message("mealError");
+    focusReview();
+  } catch (e) {
+    message("photoError",e.message + (mode==="estimate" ? " 当前仍显示上一次的估算。" : ""));
+  } finally {
+    busy = false;
+    $("analyze").textContent = mode==="estimate" ? "重新分析" : "分析热量";
+    controls();
+  }
+};
+$("meal").onsubmit = async event => {
+  event.preventDefault();
+  if (busy || $("save").disabled) return;
+  const meal = {date:$("date").value};
+  for (const id of fields) meal[id] = $(id).value.trim();
+  busy = true;
+  controls();
+  message("mealError");
+  try {
+    const result = await api("meals",meal);
+    $("receipt").textContent = result.date + " · " + result.name + " · " + result.calories + " kcal（记录 #" + result.id + "）";
+    setPhoto("");
+    $("note").value = "";
+    mode = "saved";
+  } catch (e) {
+    message("mealError", e.message);
+  } finally {
+    busy = false;
+    controls();
+    focusReview();
+  }
+};
+$("newMeal").onclick = () => {
+  setPhoto("");
+  const now = new Date();
+  $("date").value = new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  $("pick").focus();
+};
+controls();
+api("config").then(data => {
+  config = data;
+  $("date").value = data.today;
+  agent = {endpoint:data.endpoint,model:data.model,apiKey:"",useEnvKey:data.hasKey};
+  showAgent();
+}).catch(() => {
+  $("modelLabel").textContent = "本机服务不可用";
+  message("photoError","请在项目目录运行 python3 macro_tracker.py photo，并打开终端显示的网址。");
+});
+</script>
+</body>
+</html>

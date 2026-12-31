@@ -100,7 +100,8 @@ def table(first_header, rows, names=None):
     return "\n".join(output)
 
 
-def add(database, args):
+def insert_meal(database, args):
+    """Insert one validated meal. Return its ID and calories in thousandths."""
     calories = args.calories
     if calories is None:
         calories = 4 * (args.protein + args.carbs) + 9 * args.fat
@@ -109,7 +110,12 @@ def add(database, args):
            VALUES (?, ?, ?, ?, ?, ?)""",
         (args.date.isoformat(), args.name, args.protein, args.fat, args.carbs, calories),
     )
-    return f"Added #{cursor.lastrowid} on {args.date}: {args.name} ({display(calories)} kcal)"
+    return cursor.lastrowid, calories
+
+
+def add(database, args):
+    meal_id, calories = insert_meal(database, args)
+    return f"Added #{meal_id} on {args.date}: {args.name} ({display(calories)} kcal)"
 
 
 def repeat(database, args):
@@ -321,6 +327,25 @@ def week(database, args):
     return table("Date", rows) + "\n" + note
 
 
+def photo(path, args):
+    """Keep the non-photo commands usable with only macro_tracker.py installed."""
+    if not 0 <= args.port <= 65535:
+        raise ValueError("--port must be between 0 and 65535")
+    if path == ":memory:":
+        raise ValueError("photo needs a database file to keep confirmed meals")
+    try:
+        import photo_server
+    except ModuleNotFoundError as exc:
+        if exc.name not in {"photo_server", "vision_agent"}:
+            raise
+        raise ValueError("请下载完整项目。The photo command needs photo_server.py, "
+                         "vision_agent.py and photo.html alongside macro_tracker.py") from None
+    try:
+        photo_server.run(path, args.port)
+    except KeyboardInterrupt:
+        pass
+
+
 def build_parser():
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument(
@@ -337,6 +362,9 @@ def build_parser():
         subparser.set_defaults(handler=handler)
         return subparser
 
+    photo_parser = command(photo, "Start a local page to estimate meals with your own vision agent.")
+    photo_parser.add_argument("--port", type=int, default=8765,
+                              help="loopback port, 0 to choose automatically (default: 8765)")
     add_parser = command(add, "Record one meal. Calories default to 4 × (protein + carbs) + 9 × fat.")
     add_parser.add_argument("name", type=parse_name, help="meal name")
     repeat_parser = command(repeat, "Copy a meal to the selected date, keeping its original calories.")
@@ -370,13 +398,16 @@ def main(argv=None):
     path = getattr(args, "db", os.environ.get("MACRO_TRACKER_DB") or DEFAULT_DB)
     if not path.strip():
         parser.error("--db requires a non-empty file path")
+    path = os.path.expanduser(path)
     try:
-        with closing(sqlite3.connect(os.path.expanduser(path))) as database, database:
+        if args.handler is photo:
+            return photo(path, args)
+        with closing(sqlite3.connect(path)) as database, database:
             initialize(database)
             output = args.handler(database, args)
     except sqlite3.Error as error:
         parser.error(f"database {path!r}: {error}")
-    except (ValueError, OverflowError) as error:
+    except (ValueError, OverflowError, OSError) as error:
         parser.error(str(error))
     print(output)
 

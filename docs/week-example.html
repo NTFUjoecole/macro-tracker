@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>饮食周报 · 2025-03-03 至 2025-03-09</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #f5f6f0; color: #163e39; font: 16px/1.5 system-ui, sans-serif;
+       font-variant-numeric: tabular-nums }
+main { max-width: 1060px; margin: auto; padding: 32px 24px }
+header, .brand, .energy, h2 { display: flex; align-items: center; gap: 12px }
+header, h2 { justify-content: space-between }
+.brand { font-weight: 700; color: #247562; letter-spacing: .03em }
+.icon { width: 28px; height: 28px; border-radius: 9px; background: #164f45;
+        display: flex; justify-content: center; align-items: end; padding: 6px; gap: 2px }
+.icon i { height: 45%; width: 4px; background: #f6c56c; border-radius: 2px }
+.icon i:nth-child(2) { height: 100% }
+.icon i:last-child { height: 75% }
+h1 { font-size: 30px; margin: 12px 0 0 }
+header p { color: #48665e; margin: 0; align-self: end }
+.summary { display: grid; grid-template-columns: 1fr 1fr 1fr; background: #12473e;
+           border-radius: 18px; margin: 20px 0; padding: 24px 0; color: #f8fffa }
+.summary div { padding: 0 26px; border-left: 1px solid #407068 }
+.summary div:first-child { border: 0 }
+.summary strong { display: block; font-size: clamp(20px, 3vw, 34px); line-height: 1.4; margin: 5px 0 }
+.summary strong small { font-weight: 500; font-size: 15px }
+.summary div:nth-child(2) strong { color: #ffd084 }
+.summary p { margin: 0; font-size: 13px; color: #c2dcd4 }
+section { background: white; border: 1px solid #dfe7df; border-radius: 18px; padding: 20px 26px }
+h2 { font-size: 19px; margin: 0 0 12px }
+h2 small { font-size: 13px; font-weight: normal; color: #546e66 }
+table { border-collapse: collapse; width: 100%; text-align: right }
+th, td { padding: 11px 0; border-bottom: 1px solid #e8eee9 }
+th { font-weight: 500 }
+thead, .empty, .weekday { color: #61746e; font-size: 14px }
+tr:last-child td, tbody tr:last-child th { border: 0 }
+th:first-child, th:nth-child(2) { text-align: left }
+th:nth-child(2) { width: 40% }
+.weekday { margin-left: 10px }
+.track { flex: 1; background: #edf1eb; border-radius: 8px; height: 11px }
+.track i { display: block; height: 100%; background: #22917a; border-radius: inherit }
+.energy b { min-width: 78px; font-weight: 600 }
+.empty .track { background: transparent; height: 0; border-top: 2px dashed #d5dfd9 }
+td small { display: none }
+footer { text-align: center; margin-top: 16px; color: #61746e; font-size: 13px }
+@media(max-width: 720px) {
+  main { padding: 20px 12px }
+  header { display: block }
+  h1 { font-size: 24px; margin: 6px 0 }
+  .summary { grid-template-columns: 1fr 1fr; padding: 14px 0; font-size: 14px; margin: 14px 0 }
+  .summary div { padding: 0 12px }
+  .summary div:first-child { grid-column: span 2; display: flex; align-items: center; gap: 10px; margin-bottom: 8px }
+  .summary div:nth-child(2) { border: 0 }
+  .summary p { font-size: 12px }
+  .summary strong small { font-size: 12px }
+  section { padding: 14px }
+  h2 { display: block; margin: 0 }
+  h2 small { display: block }
+  table, tbody { display: block }
+  thead { display: none }
+  tr { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid #e8eee9;
+       padding: 12px 0; row-gap: 5px; text-align: left }
+  tr:last-child { border: 0 }
+  th, td { padding: 0; border: 0 }
+  td:nth-child(2) { grid-column: span 2 }
+  td small { display: inline; font-size: 12px; color: #61746e }
+  td { font-size: 13px }
+  .weekday { margin-left: 4px; font-size: 12px }
+}
+</style>
+</head>
+<body><main>
+<header>
+  <div><div class="brand"><span class="icon" aria-hidden="true"><i></i><i></i><i></i></span>Macro Tracker</div>
+  <h1>饮食周报</h1></div>
+  <p>2025-03-03 至 2025-03-09</p>
+</header>
+<div class="summary">
+  <div>记录天数<strong>6 <small>/ 7 天</small></strong><p>当天至少记录一餐</p></div>
+  <div>记录日均热量<strong>1854.833 <small>kcal</small></strong><p>只计算有记录的日期</p></div>
+  <div>七天日均热量<strong>1589.857 <small>kcal</small></strong><p>未记录的日期按 0 计算</p></div>
+</div>
+<section>
+<h2>每日摄入 <small>热量单位为 kcal，营养素单位为 g</small></h2>
+<table>
+<thead><tr><th>日期</th><th>热量</th><th>蛋白质</th><th>脂肪</th><th>碳水化合物</th></tr></thead>
+<tbody>
+<tr class="logged">
+  <th scope="row">03-03<span class="weekday">周一</span></th>
+  <td><div class="energy"><span class="track"><i style="width:77.97%"></i></span>
+    <b>1656</b></div></td><td><small>蛋白 </small>96</td><td><small>脂肪 </small>52</td><td><small>碳水 </small>201</td>
+</tr>
+<tr class="logged">
+  <th scope="row">03-04<span class="weekday">周二</span></th>
+  <td><div class="energy"><span class="track"><i style="width:93.60%"></i></span>
+    <b>1988</b></div></td><td><small>蛋白 </small>112</td><td><small>脂肪 </small>64</td><td><small>碳水 </small>241</td>
+</tr>
+<tr class="empty">
+  <th scope="row">03-05<span class="weekday">周三</span></th>
+  <td><div class="energy"><span class="track"><i style="width:0.00%"></i></span>
+    <b>未记录</b></div></td><td><small>蛋白 </small>—</td><td><small>脂肪 </small>—</td><td><small>碳水 </small>—</td>
+</tr>
+<tr class="logged">
+  <th scope="row">03-06<span class="weekday">周四</span></th>
+  <td><div class="energy"><span class="track"><i style="width:88.98%"></i></span>
+    <b>1890</b></div></td><td><small>蛋白 </small>99</td><td><small>脂肪 </small>54</td><td><small>碳水 </small>252</td>
+</tr>
+<tr class="logged">
+  <th scope="row">03-07<span class="weekday">周五</span></th>
+  <td><div class="energy"><span class="track"><i style="width:100.00%"></i></span>
+    <b>2124</b></div></td><td><small>蛋白 </small>122</td><td><small>脂肪 </small>68</td><td><small>碳水 </small>256</td>
+</tr>
+<tr class="logged">
+  <th scope="row">03-08<span class="weekday">周六</span></th>
+  <td><div class="energy"><span class="track"><i style="width:80.08%"></i></span>
+    <b>1701</b></div></td><td><small>蛋白 </small>88</td><td><small>脂肪 </small>57</td><td><small>碳水 </small>209</td>
+</tr>
+<tr class="logged">
+  <th scope="row">03-09<span class="weekday">周日</span></th>
+  <td><div class="energy"><span class="track"><i style="width:83.33%"></i></span>
+    <b>1770</b></div></td><td><small>蛋白 </small>110</td><td><small>脂肪 </small>50</td><td><small>碳水 </small>220</td>
+</tr></tbody>
+</table>
+</section>
+<footer>条形长度按本周最高热量计算。虚线表示当天未记录餐食。</footer>
+</main></body>
+</html>

@@ -1,9 +1,8 @@
 import os
 import sqlite3
-from contextlib import closing
 import tempfile
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import closing, redirect_stderr, redirect_stdout
 from datetime import date
 from io import StringIO
 from pathlib import Path
@@ -84,6 +83,21 @@ class MacroTrackerTests(unittest.TestCase):
         self.add("override", 3, 1, 0, day, calories=0)
         self.assert_row(self.cli("today", "--date", day), "Total", 4.5, 1.25, 2.5, 18.25)
 
+    def test_repeat_keeps_original_and_copies_exact_values(self):
+        self.add("豆腐面", 25.125, 10, 45, "2025-03-08", calories=380.001)
+        result = self.cli("repeat", "1", "--date", "2025-03-09")
+        self.assertIn("#1 as #2 on 2025-03-09", result)
+        for meal_id, day in [(1, "2025-03-08"), (2, "2025-03-09")]:
+            self.assert_row(self.cli("today", "--date", day), meal_id, 25.125, 10, 45, 380.001, "豆腐面")
+        self.cli("delete", "1")
+        self.assertIn("no meal with ID 1", self.cli("repeat", "1", "--date", "2025-03-09", status=2))
+        self.assert_row(self.cli("today", "--date", "2025-03-09"), "Total", 25.125, 10, 45, 380.001)
+
+    def test_repeat_same_day_defaults_to_today(self):
+        self.add("sample", 1, 2, 3, calories=0)
+        self.assertIn("#1 as #2", self.cli("repeat", "1"))
+        self.assert_row(self.cli("today"), "Total", 2, 4, 6, 0)
+
     def test_goal_changes_persist_and_keep_unspecified_values(self):
         self.assert_row(self.cli("goal"), "Goal", 120, 60, 245, 2000)
         self.cli("goal", "--protein", "72.5", "--calories", "1500")
@@ -117,7 +131,7 @@ class MacroTrackerTests(unittest.TestCase):
         self.add("after", 99, 99, 99, "2025-01-04")
         output = self.cli("week", "--date", "2025-01-03")
         self.assertEqual(
-            [line.split()[0] for line in output.splitlines()[1:]],
+            [line.split()[0] for line in output.splitlines()[1:9]],
             ["2024-12-28", "2024-12-29", "2024-12-30", "2024-12-31",
              "2025-01-01", "2025-01-02", "2025-01-03", "Average"],
         )
@@ -125,6 +139,49 @@ class MacroTrackerTests(unittest.TestCase):
         self.assert_row(output, "2025-01-01", 0, 0, 0, 0)
         self.assert_row(output, "2025-01-03", 7, 7, 1, 98)
         self.assert_row(output, "Average", 2, 1, 1.143, 22)
+        self.assert_row(output, "Logged", "avg", 7, 3.5, 4, 77)
+        self.assertIn("Logged 2/7 days", output)
+
+    def test_week_counts_zero_amounts_as_logged(self):
+        self.add("zero", 0, 0, 0, "2025-03-08")
+        self.add("sample", 14, 7, 21, "2025-03-09")
+        output = self.cli("week", "--date", "2025-03-09")
+        self.assertIn("Logged 2/7 days", output)
+        self.assert_row(output, "Average", 2, 1, 3, 29)
+        self.assert_row(output, "Logged", "avg", 7, 3.5, 10.5, 101.5)
+
+    def test_week_without_meals_has_no_logged_average(self):
+        output = self.cli("week", "--date", "2025-03-09")
+        self.assert_row(output, "Average", 0, 0, 0, 0)
+        self.assertIn("Logged 0/7 days. No meals recorded.", output)
+        self.assertNotIn("Logged avg", output)
+
+    def test_week_html_is_offline_and_omits_meal_names(self):
+        self.add("private <img src=example>", 20.25, 10, 45, "2025-03-08", calories=350)
+        self.add("private dinner", 5, 0, 0, "2025-03-08", calories=70)
+        self.add("private lunch", 1, 0, 0, "2025-03-09", calories=140)
+        html = self.cli("week", "--date", "2025-03-09", "--html")
+        self.assertTrue(html.startswith("<!doctype html>"))
+        self.assertIn("2025-03-03 至 2025-03-09", html)
+        self.assertNotRegex(html, r"private|<script|src=|href=|url\(|https?://")
+        self.assertIn("记录日均热量<strong>280 ", html)
+        self.assertIn("七天日均热量<strong>80 ", html)
+        self.assertIn("25.25", html)
+        self.assertIn("<b>420</b>", html)
+        self.assertIn("width:100.00%", html)
+        self.assertIn("width:33.33%", html)
+
+    def test_week_html_distinguishes_zero_and_missing(self):
+        args = ["week", "--date", "2025-03-09", "--html"]
+        empty = self.cli(*args)
+        self.assertIn("暂无记录", empty)
+        self.assertEqual(empty.count("<b>未记录</b>"), 7)
+        self.add("zero", 0, 0, 0, "2025-03-09")
+        report = self.cli(*args)
+        self.assertNotIn("暂无记录", report)
+        self.assertEqual(report.count("<b>未记录</b>"), 6)
+        self.assertEqual(report.count("<b>0</b>"), 1)
+        self.assertIn("记录日均热量<strong>0 ", report)
 
     @patch("macro_tracker.date", wraps=date)
     def test_default_date_is_local_today(self, local_date):
@@ -197,7 +254,7 @@ class MacroTrackerTests(unittest.TestCase):
         self.assertFalse(self.database.exists())
 
     def test_help_does_not_create_database(self):
-        for args in ([], ["add"], ["today"], ["week"], ["goal"], ["delete"]):
+        for args in ([], ["add"], ["repeat"], ["today"], ["week"], ["goal"], ["delete"]):
             with self.subTest(args=args):
                 self.assertIn("--db", self.cli(*args, "--help"))
         self.assertFalse(self.database.exists())
